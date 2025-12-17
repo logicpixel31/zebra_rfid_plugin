@@ -1,0 +1,39 @@
+name: zebra_rfid_plugin
+description: A Flutter plugin for Zebra RFID SDK (RFD40XX) with support for tag reading, writing, and locating.
+version: 1.0.0
+homepage: https://github.com/logicpixel31/zebra_rfid_plugin
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: '>=3.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  plugin_platform_interface: ^2.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.logicpixel.zebra_rfid_plugin
+        pluginClass: ZebraRfidPlugin
+
+topics:
+  - zebra
+  - rifd
+
+screenshots:
+  - description: 'RFID tag Scanned'
+    path: screenshots/tagScanned.jpeg
+  - description: 'Tags written successfully'
+    path: screenshots/writeSuccess.jpeg
+  - description: 'Write tag dialog'
+    path: screenshots/writeTag.jpeg
+
+

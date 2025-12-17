@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+    id 'kotlin-android'
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id 'dev.flutter.flutter-gradle-plugin'
+}
+
+android {
+    namespace = 'com.logicpixel.zebra_rfid_plugin_example'
+    compileSdk = 34
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_1_8
+    }
+
+    defaultConfig {
+        applicationId = 'com.logicpixel.zebra_rfid_plugin_example'
+
+        // RFID plugin requires minimum SDK 26
+        minSdk = 26
+        targetSdk = 34
+
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+
+    buildTypes {
+        release {
+            // Signing with the debug keys for now, so `flutter run --release` works.
+            signingConfig = signingConfigs.debug
+        }
+    }
+}
+
+flutter {
+    source = '../..'
+}
+
+// === ADDED THIS SECTION ===
+dependencies {
+    // This tells the Example App to go up 3 folders, find the plugin's libs folder,
+    // and package the Zebra SDK into the final App.
+    implementation files('../../../android/libs/RFIDAPI3Library.aar')
+}
