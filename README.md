@@ -580,7 +580,7 @@ Contributions are welcome! Please:
 ### Development Setup
 
 ```bash
-git clone https://github.com/yourusername/zebra_rfid_plugin.git
+git clone https://github.com/logicpixel31/zebra_rfid_plugin.git
 cd zebra_rfid_plugin
 flutter pub get
 cd example
@@ -600,8 +600,8 @@ This plugin is licensed under the MIT License - see the [LICENSE](LICENSE) file 
 ## 🆘 Support
 
 ### Plugin Issues
-- 📝 [Open an issue](https://github.com/yourusername/zebra_rfid_plugin/issues)
-- 💬 [Discussions](https://github.com/yourusername/zebra_rfid_plugin/discussions)
+- 📝 [Open an issue](https://github.com/logicpixel31/zebra_rfid_plugin/issues)
+- 💬 [Discussions](https://github.com/logicpixel31/zebra_rfid_plugin/discussions)
 
 ### Zebra SDK
 - 🌐 [Zebra Developer Portal](https://developer.zebra.com)
@@ -630,7 +630,7 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## 🌟 Star History
 
-If this plugin helped you, please consider giving it a ⭐️ on [GitHub](https://github.com/yourusername/zebra_rfid_plugin)!
+If this plugin helped you, please consider giving it a ⭐️ on [GitHub](https://github.com/logicpixel31/zebra_rfid_plugin)!
 
 ---
 
