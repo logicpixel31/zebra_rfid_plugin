@@ -8,10 +8,12 @@ class ZebraRfidPlugin {
   static const MethodChannel _channel = MethodChannel('zebra_rfid_plugin');
   static const EventChannel _tagReadEventChannel = EventChannel('zebra_rfid_plugin/tag_read_events');
   static const EventChannel _statusEventChannel = EventChannel('zebra_rfid_plugin/status_events');
-  
+  static const EventChannel _debugLogEventChannel = EventChannel('zebra_rfid_plugin/debug_logs');
+
   // Stream controllers for events
   static Stream<TagReadEvent>? _tagReadStream;
   static Stream<StatusEvent>? _statusStream;
+  static Stream<Map<String, dynamic>>? _pluginLogStream;
 
   /// Initialize the RFID SDK
   /// [transportType] - 'SERVICE_USB' for RFD40XX or 'SERVICE_SERIAL' for Bluetooth devices
@@ -22,7 +24,7 @@ class ZebraRfidPlugin {
       });
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to initialize: ${e.message}');
+      throw RfidException('Failed to initialize: ${e.message}', code: e.code);
     }
   }
 
@@ -32,7 +34,7 @@ class ZebraRfidPlugin {
       final List<dynamic> result = await _channel.invokeMethod('getAvailableReaders');
       return result.map((e) => ReaderDevice.fromMap(Map<String, dynamic>.from(e))).toList();
     } on PlatformException catch (e) {
-      throw RfidException('Failed to get available readers: ${e.message}');
+      throw RfidException('Failed to get available readers: ${e.message}', code: e.code);
     }
   }
 
@@ -44,7 +46,7 @@ class ZebraRfidPlugin {
       });
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to connect: ${e.message}');
+      throw RfidException('Failed to connect: ${e.message}', code: e.code);
     }
   }
 
@@ -54,7 +56,7 @@ class ZebraRfidPlugin {
       final bool result = await _channel.invokeMethod('disconnect');
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to disconnect: ${e.message}');
+      throw RfidException('Failed to disconnect: ${e.message}', code: e.code);
     }
   }
 
@@ -64,7 +66,7 @@ class ZebraRfidPlugin {
       final bool result = await _channel.invokeMethod('isConnected');
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to check connection: ${e.message}');
+      throw RfidException('Failed to check connection: ${e.message}', code: e.code);
     }
   }
 
@@ -74,7 +76,7 @@ class ZebraRfidPlugin {
       final bool result = await _channel.invokeMethod('startInventory');
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to start inventory: ${e.message}');
+      throw RfidException('Failed to start inventory: ${e.message}', code: e.code);
     }
   }
 
@@ -84,7 +86,7 @@ class ZebraRfidPlugin {
       final bool result = await _channel.invokeMethod('stopInventory');
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to stop inventory: ${e.message}');
+      throw RfidException('Failed to stop inventory: ${e.message}', code: e.code);
     }
   }
 
@@ -108,7 +110,7 @@ class ZebraRfidPlugin {
       });
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to write tag: ${e.message}');
+      throw RfidException('Failed to write tag: ${e.message}', code: e.code);
     }
   }
 
@@ -121,7 +123,7 @@ class ZebraRfidPlugin {
       });
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to start locationing: ${e.message}');
+      throw RfidException('Failed to start locationing: ${e.message}', code: e.code);
     }
   }
 
@@ -131,7 +133,78 @@ class ZebraRfidPlugin {
       final bool result = await _channel.invokeMethod('stopLocationing');
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to stop locationing: ${e.message}');
+      throw RfidException('Failed to stop locationing: ${e.message}', code: e.code);
+    }
+  }
+
+  /// Switches the reader to the settings Locate needs (session S0, full power,
+  /// no batching, quiet sled beeper), remembering the current ones. Returns the
+  /// names of the settings the reader refused. [disconnect] restores them too.
+  static Future<List<String>> applyLocateProfile() async {
+    try {
+      final List<dynamic> failed = await _channel.invokeMethod('applyLocateProfile');
+      return failed.cast<String>();
+    } on PlatformException catch (e) {
+      throw RfidException('Failed to apply locate profile: ${e.message}', code: e.code);
+    }
+  }
+
+  /// Puts back the settings replaced by [applyLocateProfile]. Returns the names
+  /// of the settings that could not be restored.
+  static Future<List<String>> restoreLocateProfile() async {
+    try {
+      final List<dynamic> failed = await _channel.invokeMethod('restoreLocateProfile');
+      return failed.cast<String>();
+    } on PlatformException catch (e) {
+      throw RfidException('Failed to restore locate profile: ${e.message}', code: e.code);
+    }
+  }
+
+  /// Chooses what the hardware trigger does. [mode] is 'RFID' or 'BARCODE'.
+  /// RFID also turns the barcode scanner input off. [disconnect] goes back to
+  /// BARCODE.
+  static Future<bool> setTriggerMode(String mode) async {
+    try {
+      final bool result = await _channel.invokeMethod('setTriggerMode', {'mode': mode});
+      return result;
+    } on PlatformException catch (e) {
+      throw RfidException('Failed to set trigger mode: ${e.message}', code: e.code);
+    }
+  }
+
+  /// Arms the proximity beeper. Silent until [updateBeeper] is called.
+  static Future<void> startBeeper({int volume = 50}) async {
+    try {
+      await _channel.invokeMethod('startBeeper', {'volume': volume});
+    } on PlatformException catch (e) {
+      throw RfidException('Failed to start beeper: ${e.message}', code: e.code);
+    }
+  }
+
+  /// Reports a fresh signal level (1-100); the beep rate follows it. 0 is
+  /// silent. Goes silent by itself 1 s after the last call.
+  static Future<void> updateBeeper(int level) async {
+    try {
+      await _channel.invokeMethod('updateBeeper', {'level': level});
+    } on PlatformException catch (e) {
+      throw RfidException('Failed to update beeper: ${e.message}', code: e.code);
+    }
+  }
+
+  static Future<void> stopBeeper() async {
+    try {
+      await _channel.invokeMethod('stopBeeper');
+    } on PlatformException catch (e) {
+      throw RfidException('Failed to stop beeper: ${e.message}', code: e.code);
+    }
+  }
+
+  /// Keeps the screen from timing out while the app is in front.
+  static Future<void> setKeepScreenOn(bool on) async {
+    try {
+      await _channel.invokeMethod('setKeepScreenOn', {'on': on});
+    } on PlatformException catch (e) {
+      throw RfidException('Failed to keep the screen on: ${e.message}', code: e.code);
     }
   }
 
@@ -141,7 +214,7 @@ class ZebraRfidPlugin {
       final bool result = await _channel.invokeMethod('configureReader', config.toMap());
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to configure reader: ${e.message}');
+      throw RfidException('Failed to configure reader: ${e.message}', code: e.code);
     }
   }
 
@@ -151,7 +224,7 @@ class ZebraRfidPlugin {
       final Map<dynamic, dynamic> result = await _channel.invokeMethod('getReaderConfig');
       return ReaderConfig.fromMap(Map<String, dynamic>.from(result));
     } on PlatformException catch (e) {
-      throw RfidException('Failed to get reader config: ${e.message}');
+      throw RfidException('Failed to get reader config: ${e.message}', code: e.code);
     }
   }
 
@@ -163,7 +236,7 @@ class ZebraRfidPlugin {
       });
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to set antenna power: ${e.message}');
+      throw RfidException('Failed to set antenna power: ${e.message}', code: e.code);
     }
   }
 
@@ -175,7 +248,7 @@ class ZebraRfidPlugin {
       });
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to set beeper: ${e.message}');
+      throw RfidException('Failed to set beeper: ${e.message}', code: e.code);
     }
   }
 
@@ -185,7 +258,7 @@ class ZebraRfidPlugin {
       final int result = await _channel.invokeMethod('getBatteryLevel');
       return result;
     } on PlatformException catch (e) {
-      throw RfidException('Failed to get battery level: ${e.message}');
+      throw RfidException('Failed to get battery level: ${e.message}', code: e.code);
     }
   }
 
@@ -205,12 +278,22 @@ class ZebraRfidPlugin {
     return _statusStream!;
   }
 
+  /// Stream of native plugin log entries forwarded from RfidLog.externalLogger.
+  /// Each event is a map with keys: level ("D"|"W"|"E"), tag, message.
+  /// Subscribe once at app startup to bridge native logs into FileLogger.
+  static Stream<Map<String, dynamic>> get pluginLogStream {
+    _pluginLogStream ??= _debugLogEventChannel
+        .receiveBroadcastStream()
+        .map((event) => Map<String, dynamic>.from(event as Map));
+    return _pluginLogStream!;
+  }
+
   /// Dispose resources
   static Future<void> dispose() async {
     try {
       await _channel.invokeMethod('dispose');
     } on PlatformException catch (e) {
-      throw RfidException('Failed to dispose: ${e.message}');
+      throw RfidException('Failed to dispose: ${e.message}', code: e.code);
     }
   }
 }
@@ -342,6 +425,10 @@ enum StatusEventType {
   INVENTORY_STOPPED,
   READER_CONNECTED,
   READER_DISCONNECTED,
+
+  /// A sled was attached or detached. Independent of being connected to it.
+  READER_APPEARED,
+  READER_DISAPPEARED,
   BATTERY_LOW,
   BATTERY_CRITICAL,
   OPERATION_END,
@@ -401,7 +488,11 @@ class ReaderConfig {
 class RfidException implements Exception {
   final String message;
 
-  RfidException(this.message);
+  /// Native error code (NOT_SUPPORTED, NOT_CONNECTED, CANCELLED, ...), or null
+  /// when the error did not come from the platform side.
+  final String? code;
+
+  RfidException(this.message, {this.code});
 
   @override
   String toString() => 'RfidException: $message';
